@@ -263,6 +263,46 @@
     .pill-green { background: var(--green-soft); color: var(--green); }
     .pill-red { background: var(--red-soft); color: var(--red); }
 
+    /* EVENT PREVIEW BOX */
+    .event-info-box {
+      background: #FAF9F6;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+    .event-info-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      padding: 5px 0;
+      border-bottom: 1px dashed #E5E1D8;
+      gap: 10px;
+    }
+    .event-info-row:last-child { border-bottom: none; }
+    .event-info-label { color: var(--text-muted); font-weight: 600; }
+    .event-info-val { color: var(--dark-bg); font-weight: 700; text-align: right; }
+
+    .edit-item-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      background: #FAF9F6;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 8px;
+    }
+    .qty-input-small {
+      width: 68px !important;
+      padding: 7px 8px !important;
+      margin-bottom: 0 !important;
+      text-align: center;
+      font-weight: 700;
+      background: white !important;
+    }
+
     /* BUTTONS */
     button { font-family: inherit; border: none; border-radius: 12px; padding: 11px 16px; font-weight: 700; font-size: 13px; cursor: pointer; }
     .btn-gold { background: linear-gradient(135deg, #D4AF37, #B0861C); color: #14110A; }
@@ -277,7 +317,7 @@
       gap: 5px;
     }
     .btn-dark { background: var(--dark-bg); color: var(--gold-light); }
-    .btn-danger { background: var(--red-soft); color: var(--red); padding: 7px 12px; }
+    .btn-danger { background: var(--red-soft); color: var(--red); padding: 7px 11px; font-size: 12px; }
     .btn-ghost { background: #F3F4F6; color: var(--text-main); }
 
     /* BOTTOM NAVIGATION */
@@ -530,7 +570,7 @@
   </div>
 </div>
 
-<!-- MODAL EVENT -->
+<!-- MODAL BUAT EVENT -->
 <div id="eventModal" class="modal">
   <div class="modal-content">
     <h2 class="modal-title">📅 Buat Event Baru</h2>
@@ -558,6 +598,44 @@
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
       <button class="btn-ghost" onclick="closeModal('eventModal')">Batal</button>
       <button class="btn-gold" onclick="saveEvent()">Simpan Event</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL PREVIEW & EDIT ALAT EVENT -->
+<div id="detailEventModal" class="modal">
+  <div class="modal-content">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+      <h2 class="modal-title" style="margin:0;">📋 Detail & Alat Event</h2>
+      <span id="detailEventBadge" class="pill pill-gold">BERJALAN</span>
+    </div>
+
+    <div id="detailEventInfo" class="event-info-box">Memuat detail event...</div>
+
+    <!-- MODE EDIT (UNTUK EVENT BERJALAN) -->
+    <div id="detailEditSection" style="display:none;">
+      <div style="background:var(--gold-soft); padding:14px; border-radius:14px; margin-bottom:14px; border:1px solid #EAD8A4;">
+        <label style="color:var(--gold-dark);">+ Tambah Alat ke Event Ini</label>
+        <select id="detailBarangSelect" style="background:white;"><option value="">-- Pilih Barang --</option></select>
+        <div style="display:flex; gap:10px;">
+          <input id="detailBarangJumlah" type="number" min="1" value="1" style="background:white; margin-bottom:0; width:90px;">
+          <button type="button" class="btn-dark" style="flex:1;" onclick="tambahDetailBarang()">+ Tambahkan</button>
+        </div>
+      </div>
+
+      <label>Daftar Alat Dibawa (Ubah angka atau hapus)</label>
+      <div id="detailBarangList" style="margin-bottom:16px;"></div>
+    </div>
+
+    <!-- MODE PREVIEW SAJA (UNTUK EVENT SELESAI) -->
+    <div id="detailReadonlySection" style="display:none;">
+      <label>Ringkasan Alat Event</label>
+      <div id="detailReadonlyList" style="margin-bottom:16px;"></div>
+    </div>
+
+    <div style="display:flex; gap:10px;">
+      <button class="btn-ghost" style="flex:1;" onclick="closeModal('detailEventModal')">Tutup</button>
+      <button id="btnSaveDetailEvent" class="btn-gold" style="flex:2; display:none;" onclick="saveEditEventBarang()">💾 Simpan Perubahan Alat</button>
     </div>
   </div>
 </div>
@@ -614,7 +692,6 @@ const SUPABASE_KEY = 'sb_publishable_L1Z2C3ddfhAcvRWUP6Vb_A_qwykKvBL';
 
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-// Hapus cache Service Worker lama agar tidak macet saat update versi
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.getRegistrations().then(regs => {
     regs.forEach(reg => reg.unregister());
@@ -768,11 +845,18 @@ async function saveBarang() {
 }
 
 /* =====================================================
-   4. MANAJEMEN EVENT
+   4. MANAJEMEN EVENT (BUAT, PREVIEW, EDIT ALAT, SELESAI)
 ===================================================== */
 let selectedEventBarang = [];
 let currentSelesaiEvent = '';
 let selesaiEventItems = [];
+
+// State untuk Preview & Edit Event
+let currentDetailEventId = '';
+let currentDetailEventName = '';
+let originalEventItems = [];
+let editedEventItems = [];
+let allBarangCache = [];
 
 async function openEventModal() {
   selectedEventBarang = [];
@@ -859,20 +943,304 @@ async function loadEvents() {
 
   container.innerHTML = data.map(ev => `
     <div class="list-card">
-      <div>
+      <div style="flex:1; cursor:pointer;" onclick="openDetailEvent('${ev.id}')">
         <div class="item-title">${ev.nama_event}</div>
         <div class="item-meta">📅 ${formatDate(ev.tanggal_mulai)} • 📍 ${ev.lokasi || '-'}</div>
         <div class="item-meta">👤 PIC: ${ev.pic || '-'}</div>
       </div>
-      <div style="text-align:right;">
+      <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
+        <button class="btn-outline-gold" onclick="openDetailEvent('${ev.id}')">👁️ ${ev.status === 'BERJALAN' ? 'Detail / Edit' : 'Detail'}</button>
         ${ev.status === 'BERJALAN' 
-          ? `<button class="btn-dark" onclick="openSelesaiEvent('${ev.id}')">Selesaikan</button>` 
+          ? `<button class="btn-dark" style="padding:8px 12px; font-size:12px;" onclick="openSelesaiEvent('${ev.id}')">Selesaikan</button>` 
           : `<span class="pill pill-green">✓ Selesai</span>`}
       </div>
     </div>
   `).join('');
 }
 
+/* --- PREVIEW & EDIT ALAT EVENT --- */
+async function openDetailEvent(idEvent) {
+  currentDetailEventId = idEvent;
+  openModal('detailEventModal');
+  document.getElementById('detailEventInfo').innerHTML = 'Memuat detail event...';
+  document.getElementById('detailEditSection').style.display = 'none';
+  document.getElementById('detailReadonlySection').style.display = 'none';
+  document.getElementById('btnSaveDetailEvent').style.display = 'none';
+
+  const [{ data: ev, error: errEv }, { data: details, error: errDet }, { data: barangs }] = await Promise.all([
+    db.from('event').select('*').eq('id', idEvent).single(),
+    db.from('event_detail').select('*, barang(id, nama_barang, kode_barang, stok, satuan)').eq('event_id', idEvent),
+    db.from('barang').select('*').order('nama_barang')
+  ]);
+
+  if (errEv || errDet) {
+    return alert('Gagal memuat detail event: ' + (errEv?.message || errDet?.message));
+  }
+
+  currentDetailEventName = ev.nama_event;
+  allBarangCache = barangs || [];
+
+  const badge = document.getElementById('detailEventBadge');
+  badge.innerText = ev.status;
+  badge.className = ev.status === 'BERJALAN' ? 'pill pill-gold' : 'pill pill-green';
+
+  document.getElementById('detailEventInfo').innerHTML = `
+    <div class="event-info-row"><span class="event-info-label">Nama Event</span><span class="event-info-val">${ev.nama_event}</span></div>
+    <div class="event-info-row"><span class="event-info-label">Tanggal</span><span class="event-info-val">${formatDate(ev.tanggal_mulai)} s/d ${formatDate(ev.tanggal_selesai)}</span></div>
+    <div class="event-info-row"><span class="event-info-label">Lokasi</span><span class="event-info-val">${ev.lokasi || '-'}</span></div>
+    <div class="event-info-row"><span class="event-info-label">PIC</span><span class="event-info-val">${ev.pic || '-'}</span></div>
+    <div class="event-info-row"><span class="event-info-label">Keterangan</span><span class="event-info-val">${ev.keterangan || '-'}</span></div>
+  `;
+
+  if (ev.status === 'BERJALAN') {
+    document.getElementById('detailEditSection').style.display = 'block';
+    document.getElementById('btnSaveDetailEvent').style.display = 'block';
+
+    originalEventItems = (details || []).map(d => ({
+      idDetail: d.id,
+      barangId: d.barang_id,
+      namaBarang: d.barang ? d.barang.nama_barang : 'Barang',
+      satuan: d.barang ? d.barang.satuan : 'Unit',
+      jumlahAwal: Number(d.jumlah_pinjam),
+      maxStok: (d.barang ? Number(d.barang.stok) : 0) + Number(d.jumlah_pinjam)
+    }));
+
+    editedEventItems = originalEventItems.map(item => ({
+      ...item,
+      jumlahBaru: item.jumlahAwal
+    }));
+
+    document.getElementById('detailBarangSelect').innerHTML = `<option value="">-- Pilih Barang --</option>` +
+      allBarangCache.map(b => `<option value="${b.id}">${b.nama_barang} (Stok Gudang: ${b.stok})</option>`).join('');
+
+    renderDetailEditList();
+  } else {
+    document.getElementById('detailReadonlySection').style.display = 'block';
+    const roContainer = document.getElementById('detailReadonlyList');
+    if (!details || !details.length) {
+      roContainer.innerHTML = '<p style="color:var(--text-muted); font-size:13px;">Tidak ada data barang.</p>';
+    } else {
+      roContainer.innerHTML = details.map(d => `
+        <div class="edit-item-row">
+          <div>
+            <div style="font-size:14px; font-weight:700;">${d.barang ? d.barang.nama_barang : 'Barang'}</div>
+            <div style="font-size:12px; color:var(--text-muted);">
+              Keluar: <b>${d.jumlah_pinjam}</b> • Baik: <b>${d.jumlah_kembali ?? '-'}</b> • Rusak: <b>${d.jumlah_rusak ?? 0}</b> • Hilang: <b>${d.jumlah_hilang ?? 0}</b>
+            </div>
+          </div>
+          <span class="pill pill-green">${d.status_kembali || 'Selesai'}</span>
+        </div>
+      `).join('');
+    }
+  }
+}
+
+function renderDetailEditList() {
+  const container = document.getElementById('detailBarangList');
+  if (!editedEventItems.length) {
+    container.innerHTML = '<p style="color:var(--text-muted); font-size:13px;">Daftar alat kosong. Tambahkan minimal 1 alat.</p>';
+    return;
+  }
+
+  container.innerHTML = editedEventItems.map((item, i) => `
+    <div class="edit-item-row">
+      <div style="flex:1;">
+        <div style="font-size:14px; font-weight:700; color:var(--dark-bg);">${item.namaBarang}</div>
+        <div style="font-size:11px; color:var(--text-muted);">Awal: ${item.jumlahAwal} • Maks tersedia: ${item.maxStok} ${item.satuan || ''}</div>
+      </div>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <input type="number" class="qty-input-small" min="1" max="${item.maxStok}" value="${item.jumlahBaru}" onchange="updateDetailItemQty(${i}, this.value)">
+        <button type="button" class="btn-danger" onclick="removeDetailItem(${i})">Hapus</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function tambahDetailBarang() {
+  const idBarang = document.getElementById('detailBarangSelect').value;
+  const jumlah = Number(document.getElementById('detailBarangJumlah').value);
+  if (!idBarang || jumlah <= 0) return alert('Pilih barang dan jumlah valid.');
+
+  if (editedEventItems.find(i => i.barangId === idBarang)) {
+    return alert('Barang sudah ada di daftar. Silakan ubah jumlahnya langsung di bawah.');
+  }
+
+  const barang = allBarangCache.find(b => b.id === idBarang);
+  if (!barang) return;
+
+  const orig = originalEventItems.find(o => o.barangId === idBarang);
+  const jumlahAwal = orig ? orig.jumlahAwal : 0;
+  const maxStok = Number(barang.stok) + jumlahAwal;
+
+  if (jumlah > maxStok) {
+    return alert(`Stok tidak mencukupi! Maksimal tersedia: ${maxStok}`);
+  }
+
+  editedEventItems.push({
+    idDetail: orig ? orig.idDetail : null,
+    barangId: barang.id,
+    namaBarang: barang.nama_barang,
+    satuan: barang.satuan || 'Unit',
+    jumlahAwal: jumlahAwal,
+    jumlahBaru: jumlah,
+    maxStok: maxStok
+  });
+
+  document.getElementById('detailBarangSelect').value = '';
+  document.getElementById('detailBarangJumlah').value = 1;
+  renderDetailEditList();
+}
+
+function updateDetailItemQty(index, val) {
+  const num = Number(val);
+  const item = editedEventItems[index];
+  if (!num || num < 1) {
+    alert('Jumlah minimal 1. Gunakan tombol Hapus jika ingin membatalkan alat.');
+    renderDetailEditList();
+    return;
+  }
+  if (num > item.maxStok) {
+    alert(`Stok gudang tidak cukup! Maksimal tersedia: ${item.maxStok}`);
+    editedEventItems[index].jumlahBaru = item.maxStok;
+    renderDetailEditList();
+    return;
+  }
+  editedEventItems[index].jumlahBaru = num;
+}
+
+function removeDetailItem(index) {
+  editedEventItems.splice(index, 1);
+  renderDetailEditList();
+}
+
+async function saveEditEventBarang() {
+  if (editedEventItems.length === 0) {
+    return alert('Minimal harus ada 1 alat di dalam event!');
+  }
+
+  const btn = document.getElementById('btnSaveDetailEvent');
+  btn.disabled = true;
+  btn.innerText = 'Menyimpan...';
+
+  try {
+    // Kumpulkan semua barangId yang terlibat (baik dari list awal maupun list baru)
+    const allIds = Array.from(new Set([
+      ...originalEventItems.map(i => i.barangId),
+      ...editedEventItems.map(i => i.barangId)
+    ]));
+
+    // Ambil stok terbaru dari database agar akurat
+    const { data: freshBarangs, error: errFetch } = await db.from('barang').select('id, nama_barang, stok').in('id', allIds);
+    if (errFetch) throw errFetch;
+
+    const freshMap = {};
+    (freshBarangs || []).forEach(b => { freshMap[b.id] = b; });
+
+    // Validasi kecukupan stok sebelum melakukan perubahan
+    for (const barangId of allIds) {
+      const orig = originalEventItems.find(i => i.barangId === barangId);
+      const edited = editedEventItems.find(i => i.barangId === barangId);
+      const awal = orig ? orig.jumlahAwal : 0;
+      const baru = edited ? edited.jumlahBaru : 0;
+      const diff = baru - awal; // positif = ambil tambahan dari gudang, negatif = kembalikan ke gudang
+
+      const dbItem = freshMap[barangId];
+      if (diff > 0 && (!dbItem || Number(dbItem.stok) < diff)) {
+        btn.disabled = false;
+        btn.innerText = '💾 Simpan Perubahan Alat';
+        return alert(`Stok "${edited.namaBarang}" di gudang tidak mencukupi untuk penambahan (+${diff}).`);
+      }
+    }
+
+    // Eksekusi pembaruan ke event_detail, barang, dan transaksi
+    for (const barangId of allIds) {
+      const orig = originalEventItems.find(i => i.barangId === barangId);
+      const edited = editedEventItems.find(i => i.barangId === barangId);
+      const awal = orig ? orig.jumlahAwal : 0;
+      const baru = edited ? edited.jumlahBaru : 0;
+      const diff = baru - awal;
+      const dbItem = freshMap[barangId];
+      const namaBarang = edited ? edited.namaBarang : (orig ? orig.namaBarang : dbItem?.nama_barang || 'Barang');
+
+      if (awal === 0 && baru > 0) {
+        // Alat baru ditambahkan ke event
+        await db.from('event_detail').insert([{
+          event_id: currentDetailEventId,
+          barang_id: barangId,
+          jumlah_pinjam: baru,
+          status_kembali: 'Dipinjam'
+        }]);
+
+        await db.from('barang').update({ stok: Number(dbItem.stok) - baru }).eq('id', barangId);
+
+        await db.from('transaksi').insert([{
+          barang_id: barangId,
+          nama_barang: namaBarang,
+          jenis_transaksi: 'KELUAR',
+          jumlah: baru,
+          event_id: currentDetailEventId,
+          user_input: 'Admin',
+          keterangan: `Tambahan alat Event: ${currentDetailEventName}`
+        }]);
+      } else if (awal > 0 && baru === 0) {
+        // Alat dihapus dari event -> kembalikan stok ke gudang
+        await db.from('event_detail').delete().eq('id', orig.idDetail);
+
+        await db.from('barang').update({ stok: Number(dbItem.stok) + awal }).eq('id', barangId);
+
+        await db.from('transaksi').insert([{
+          barang_id: barangId,
+          nama_barang: namaBarang,
+          jenis_transaksi: 'MASUK',
+          jumlah: awal,
+          event_id: currentDetailEventId,
+          user_input: 'Admin',
+          keterangan: `Batal alat Event: ${currentDetailEventName}`
+        }]);
+      } else if (diff !== 0) {
+        // Jumlah alat berubah
+        await db.from('event_detail').update({ jumlah_pinjam: baru }).eq('id', orig.idDetail);
+
+        if (diff > 0) {
+          await db.from('barang').update({ stok: Number(dbItem.stok) - diff }).eq('id', barangId);
+          await db.from('transaksi').insert([{
+            barang_id: barangId,
+            nama_barang: namaBarang,
+            jenis_transaksi: 'KELUAR',
+            jumlah: diff,
+            event_id: currentDetailEventId,
+            user_input: 'Admin',
+            keterangan: `Penambahan jumlah alat Event: ${currentDetailEventName}`
+          }]);
+        } else {
+          const kembaliQty = Math.abs(diff);
+          await db.from('barang').update({ stok: Number(dbItem.stok) + kembaliQty }).eq('id', barangId);
+          await db.from('transaksi').insert([{
+            barang_id: barangId,
+            nama_barang: namaBarang,
+            jenis_transaksi: 'MASUK',
+            jumlah: kembaliQty,
+            event_id: currentDetailEventId,
+            user_input: 'Admin',
+            keterangan: `Pengurangan jumlah alat Event: ${currentDetailEventName}`
+          }]);
+        }
+      }
+    }
+
+    alert('Daftar alat event & stok gudang berhasil diperbarui!');
+    closeModal('detailEventModal');
+    loadEvents();
+    loadDashboard();
+  } catch (err) {
+    alert('Gagal menyimpan perubahan: ' + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.innerText = '💾 Simpan Perubahan Alat';
+  }
+}
+
+/* --- SELESAI EVENT --- */
 async function openSelesaiEvent(idEvent) {
   currentSelesaiEvent = idEvent;
   openModal('selesaiEventModal');
