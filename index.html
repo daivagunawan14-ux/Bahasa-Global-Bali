@@ -91,6 +91,7 @@
       align-items: center;
       margin-bottom: 16px;
       gap: 10px;
+      flex-wrap: wrap;
     }
     .page-title { font-size: 20px; font-weight: 800; margin: 0; color: var(--dark-bg); }
 
@@ -144,6 +145,66 @@
       cursor: pointer;
     }
 
+    /* MONTH FILTER BAR */
+    .kas-month-bar {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 6px 8px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .month-nav-btn {
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      border-radius: 10px;
+      background: var(--gold-soft);
+      color: var(--gold-dark);
+      border: 1px solid #EAD8A4;
+      font-size: 20px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .month-picker-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .month-picker-input {
+      width: auto !important;
+      max-width: 190px;
+      margin: 0 !important;
+      padding: 5px 10px !important;
+      border: none !important;
+      background: transparent !important;
+      font-size: 14px !important;
+      font-weight: 800;
+      color: var(--dark-bg);
+      text-align: center;
+    }
+    .month-jump-row {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+    .btn-jump-now {
+      background: var(--dark-bg);
+      color: var(--gold-light);
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
     /* MONEY LOVER PETTY CASH STYLE */
     .wallet-card {
       background: linear-gradient(135deg, #D4AF37 0%, #AA8016 100%);
@@ -153,8 +214,9 @@
       box-shadow: 0 8px 20px rgba(170, 128, 22, 0.25);
       margin-bottom: 16px;
     }
-    .wallet-top { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; opacity: 0.85; }
-    .wallet-balance { font-size: 30px; font-weight: 800; margin: 10px 0 18px 0; color: #14110A; }
+    .wallet-top { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; opacity: 0.88; gap: 8px; }
+    .wallet-balance { font-size: 30px; font-weight: 800; margin: 10px 0 4px 0; color: #14110A; }
+    .wallet-subnote { font-size: 11px; font-weight: 600; opacity: 0.72; margin-bottom: 16px; }
     .wallet-flow {
       background: rgba(255, 255, 255, 0.94);
       border-radius: 14px;
@@ -195,9 +257,12 @@
       justify-content: space-between;
       padding: 14px 16px;
       border-bottom: 1px solid #F3F2EE;
+      cursor: pointer;
+      gap: 10px;
     }
+    .ml-trx-row:active { background: #FAF7EE; }
     .ml-trx-row:last-child { border-bottom: none; }
-    .ml-trx-left { display: flex; align-items: center; gap: 12px; }
+    .ml-trx-left { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
     .ml-cat-icon {
       width: 40px;
       height: 40px;
@@ -210,9 +275,11 @@
       flex-shrink: 0;
     }
     .ml-cat-name { font-size: 14px; font-weight: 700; color: var(--dark-bg); }
-    .ml-cat-note { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    .ml-cat-note { font-size: 12px; color: var(--text-muted); margin-top: 2px; word-break: break-word; }
+    .ml-trx-right { text-align: right; flex-shrink: 0; }
     .ml-amount-in { font-size: 15px; font-weight: 800; color: var(--green); white-space: nowrap; }
     .ml-amount-out { font-size: 15px; font-weight: 800; color: var(--red); white-space: nowrap; }
+    .ml-edit-hint { font-size: 11px; color: var(--gold-dark); font-weight: 600; margin-top: 3px; }
 
     /* FLOATING ACTION BUTTON */
     .fab-gold {
@@ -310,11 +377,11 @@
       background: var(--gold-soft);
       color: var(--gold-dark);
       border: 1px solid #EAD8A4;
-      padding: 8px 12px;
+      padding: 8px 11px;
       font-size: 12px;
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
     }
     .btn-dark { background: var(--dark-bg); color: var(--gold-light); }
     .btn-danger { background: var(--red-soft); color: var(--red); padding: 7px 11px; font-size: 12px; }
@@ -399,6 +466,7 @@
     .ml-type-btn.active-out { background: white; color: var(--red); }
     .ml-type-btn.active-in { background: white; color: var(--green); }
     .nominal-big { font-size: 24px !important; font-weight: 800 !important; color: var(--dark-bg); text-align: right; }
+    .kas-action-row { display: flex; gap: 8px; }
   </style>
 </head>
 <body>
@@ -481,12 +549,25 @@
 
   <!-- 5. PETTY CASH -->
   <section id="keuangan" class="page">
+    <!-- NAVIGASI BULAN -->
+    <div class="kas-month-bar">
+      <button type="button" class="month-nav-btn" aria-label="Bulan sebelumnya" onclick="changeKasMonth(-1)">‹</button>
+      <div class="month-picker-wrap">
+        <input type="month" id="kasBulanPicker" class="month-picker-input" onchange="onKasMonthPickerChange(this.value)">
+      </div>
+      <button type="button" class="month-nav-btn" aria-label="Bulan berikutnya" onclick="changeKasMonth(1)">›</button>
+    </div>
+    <div id="kasJumpRow" class="month-jump-row" style="display:none;">
+      <button type="button" class="btn-jump-now" onclick="jumpToCurrentMonth()">↩ Kembali ke Bulan Ini</button>
+    </div>
+
     <div class="wallet-card">
       <div class="wallet-top">
-        <span>💼 Dompet Petty Cash • Bahasa Global</span>
+        <span id="kasWalletTitle">💼 Petty Cash • Bahasa Global</span>
         <span>IDR</span>
       </div>
       <div id="kasSaldo" class="wallet-balance">Rp 0</div>
+      <div class="wallet-subnote">Rekap otomatis reset ke Rp 0 setiap bulan baru</div>
       <div class="wallet-flow">
         <div class="flow-item">
           <div class="flow-dot-in">↓</div>
@@ -507,7 +588,10 @@
 
     <div class="page-header" style="margin-top: 20px;">
       <h3 style="margin:0; font-size:15px; color:var(--text-muted);">Riwayat Transaksi</h3>
-      <button class="btn-outline-gold" onclick="exportKasCSV()">📥 Export CSV</button>
+      <div style="display:flex; gap:6px;">
+        <button class="btn-outline-gold" onclick="exportKasCSV(false)">📥 Bulan Ini</button>
+        <button class="btn-outline-gold" onclick="exportKasCSV(true)">📥 Semua</button>
+      </div>
     </div>
 
     <div id="kasList">
@@ -653,10 +737,11 @@
   </div>
 </div>
 
-<!-- MODAL KAS -->
+<!-- MODAL KAS (TAMBAH & EDIT / HAPUS) -->
 <div id="kasModal" class="modal">
   <div class="modal-content">
-    <h2 class="modal-title">💰 Catat Transaksi Kas</h2>
+    <h2 id="kasModalTitle" class="modal-title">💰 Catat Transaksi Kas</h2>
+    <input type="hidden" id="kasEditId" value="">
     
     <div class="ml-type-switch">
       <div id="tabOut" class="ml-type-btn active-out" onclick="setKasTipe('PENGELUARAN')">Pengeluaran</div>
@@ -676,9 +761,10 @@
     <label>Catatan / Keterangan</label>
     <textarea id="kasKeterangan" rows="2" placeholder="Contoh: Tol Bandara - Denpasar..."></textarea>
 
-    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-      <button class="btn-ghost" onclick="closeModal('kasModal')">Batal</button>
-      <button id="btnSaveKas" class="btn-gold" onclick="saveKas()">Simpan</button>
+    <div class="kas-action-row">
+      <button type="button" class="btn-ghost" onclick="closeModal('kasModal')">Batal</button>
+      <button type="button" id="btnDeleteKas" class="btn-danger" style="display:none;" onclick="deleteKas()">🗑️ Hapus</button>
+      <button type="button" id="btnSaveKas" class="btn-gold" style="flex:1;" onclick="saveKas()">Simpan</button>
     </div>
   </div>
 </div>
@@ -699,7 +785,7 @@ if ('serviceWorker' in navigator) {
 }
 
 /* =====================================================
-   2. GLOBAL, NAVIGATION & CSV EXPORT
+   2. GLOBAL, NAVIGATION, DATE HELPER & CSV EXPORT
 ===================================================== */
 function showPage(page, el) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
@@ -720,7 +806,39 @@ function showPage(page, el) {
 function openModal(id) { document.getElementById(id).classList.add('show'); }
 function closeModal(id) { document.getElementById(id).classList.remove('show'); }
 function formatRupiah(angka) { return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(angka || 0); }
-function formatDate(date) { return date ? new Date(date).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '-'; }
+
+function getLocalISODate() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
+function getLocalYearMonth() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function formatDate(date) {
+  if (!date) return '-';
+  const s = String(date);
+  const dObj = /^\d{4}-\d{2}-\d{2}$/.test(s)
+    ? new Date(Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 1, Number(s.slice(8, 10)))
+    : new Date(s);
+  return isNaN(dObj.getTime()) ? s : dObj.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+function formatMonthLabel(ym) {
+  if (!ym || !/^\d{4}-\d{2}$/.test(ym)) return ym || '-';
+  const [y, m] = ym.split('-').map(Number);
+  return new Date(y, m - 1, 1).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+}
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
 
 function downloadCSV(filename, headers, rows) {
   if (!rows || rows.length === 0) {
@@ -780,14 +898,14 @@ function renderBarang(data) {
   container.innerHTML = data.map(item => `
     <div class="list-card">
       <div>
-        <div class="item-title">${item.nama_barang}</div>
+        <div class="item-title">${escapeHtml(item.nama_barang)}</div>
         <div class="item-meta">
-          <span class="pill pill-gold">${item.kode_barang || 'NO-CODE'}</span> • ${item.kategori || '-'} • 📍 ${item.lokasi || '-'}
+          <span class="pill pill-gold">${escapeHtml(item.kode_barang || 'NO-CODE')}</span> • ${escapeHtml(item.kategori || '-')} • 📍 ${escapeHtml(item.lokasi || '-')}
         </div>
       </div>
       <div style="text-align:right;">
-        <div style="font-size:17px; font-weight:800; color:var(--dark-bg);">${item.stok} <span style="font-size:12px; font-weight:600; color:var(--text-muted);">${item.satuan || ''}</span></div>
-        <span class="pill ${item.kondisi === 'Baik' ? 'pill-green' : 'pill-red'}" style="margin-top:4px;">${item.kondisi || 'Baik'}</span>
+        <div style="font-size:17px; font-weight:800; color:var(--dark-bg);">${item.stok} <span style="font-size:12px; font-weight:600; color:var(--text-muted);">${escapeHtml(item.satuan || '')}</span></div>
+        <span class="pill ${item.kondisi === 'Baik' ? 'pill-green' : 'pill-red'}" style="margin-top:4px;">${escapeHtml(item.kondisi || 'Baik')}</span>
       </div>
     </div>
   `).join('');
@@ -802,7 +920,7 @@ function filterBarang() {
 }
 
 function exportBarangCSV() {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getLocalISODate();
   const headers = ['Kode Barang', 'Nama Barang', 'Kategori', 'Stok', 'Satuan', 'Stok Minimum', 'Kondisi', 'Lokasi', 'Keterangan'];
   const rows = barangData.map(b => [
     b.kode_barang || '-', b.nama_barang, b.kategori || '-', b.stok,
@@ -851,7 +969,6 @@ let selectedEventBarang = [];
 let currentSelesaiEvent = '';
 let selesaiEventItems = [];
 
-// State untuk Preview & Edit Event
 let currentDetailEventId = '';
 let currentDetailEventName = '';
 let originalEventItems = [];
@@ -866,7 +983,7 @@ async function openEventModal() {
   const { data } = await db.from('barang').select('*').gt('stok', 0).order('nama_barang');
   barangData = data || [];
   document.getElementById('eventBarangSelect').innerHTML = `<option value="">-- Pilih Barang --</option>` + 
-    barangData.map(i => `<option value="${i.id}">${i.nama_barang} (Stok: ${i.stok})</option>`).join('');
+    barangData.map(i => `<option value="${i.id}">${escapeHtml(i.nama_barang)} (Stok: ${i.stok})</option>`).join('');
 }
 
 function tambahBarangEvent() {
@@ -887,7 +1004,7 @@ function renderEventBarang() {
   if (!selectedEventBarang.length) return container.innerHTML = '<p style="color:var(--text-muted); font-size:13px;">Belum ada barang dipilih.</p>';
   container.innerHTML = selectedEventBarang.map((item, i) => `
     <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px; background:#FAF9F6; border:1px solid var(--border); border-radius:10px; margin-bottom:6px;">
-      <span style="font-size:13px; font-weight:700;">${item.nama} (${item.jumlah})</span>
+      <span style="font-size:13px; font-weight:700;">${escapeHtml(item.nama)} (${item.jumlah})</span>
       <button type="button" class="btn-danger" onclick="selectedEventBarang.splice(${i},1); renderEventBarang()">Hapus</button>
     </div>
   `).join('');
@@ -944,9 +1061,9 @@ async function loadEvents() {
   container.innerHTML = data.map(ev => `
     <div class="list-card">
       <div style="flex:1; cursor:pointer;" onclick="openDetailEvent('${ev.id}')">
-        <div class="item-title">${ev.nama_event}</div>
-        <div class="item-meta">📅 ${formatDate(ev.tanggal_mulai)} • 📍 ${ev.lokasi || '-'}</div>
-        <div class="item-meta">👤 PIC: ${ev.pic || '-'}</div>
+        <div class="item-title">${escapeHtml(ev.nama_event)}</div>
+        <div class="item-meta">📅 ${formatDate(ev.tanggal_mulai)} • 📍 ${escapeHtml(ev.lokasi || '-')}</div>
+        <div class="item-meta">👤 PIC: ${escapeHtml(ev.pic || '-')}</div>
       </div>
       <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
         <button class="btn-outline-gold" onclick="openDetailEvent('${ev.id}')">👁️ ${ev.status === 'BERJALAN' ? 'Detail / Edit' : 'Detail'}</button>
@@ -958,7 +1075,6 @@ async function loadEvents() {
   `).join('');
 }
 
-/* --- PREVIEW & EDIT ALAT EVENT --- */
 async function openDetailEvent(idEvent) {
   currentDetailEventId = idEvent;
   openModal('detailEventModal');
@@ -985,11 +1101,11 @@ async function openDetailEvent(idEvent) {
   badge.className = ev.status === 'BERJALAN' ? 'pill pill-gold' : 'pill pill-green';
 
   document.getElementById('detailEventInfo').innerHTML = `
-    <div class="event-info-row"><span class="event-info-label">Nama Event</span><span class="event-info-val">${ev.nama_event}</span></div>
+    <div class="event-info-row"><span class="event-info-label">Nama Event</span><span class="event-info-val">${escapeHtml(ev.nama_event)}</span></div>
     <div class="event-info-row"><span class="event-info-label">Tanggal</span><span class="event-info-val">${formatDate(ev.tanggal_mulai)} s/d ${formatDate(ev.tanggal_selesai)}</span></div>
-    <div class="event-info-row"><span class="event-info-label">Lokasi</span><span class="event-info-val">${ev.lokasi || '-'}</span></div>
-    <div class="event-info-row"><span class="event-info-label">PIC</span><span class="event-info-val">${ev.pic || '-'}</span></div>
-    <div class="event-info-row"><span class="event-info-label">Keterangan</span><span class="event-info-val">${ev.keterangan || '-'}</span></div>
+    <div class="event-info-row"><span class="event-info-label">Lokasi</span><span class="event-info-val">${escapeHtml(ev.lokasi || '-')}</span></div>
+    <div class="event-info-row"><span class="event-info-label">PIC</span><span class="event-info-val">${escapeHtml(ev.pic || '-')}</span></div>
+    <div class="event-info-row"><span class="event-info-label">Keterangan</span><span class="event-info-val">${escapeHtml(ev.keterangan || '-')}</span></div>
   `;
 
   if (ev.status === 'BERJALAN') {
@@ -1011,7 +1127,7 @@ async function openDetailEvent(idEvent) {
     }));
 
     document.getElementById('detailBarangSelect').innerHTML = `<option value="">-- Pilih Barang --</option>` +
-      allBarangCache.map(b => `<option value="${b.id}">${b.nama_barang} (Stok Gudang: ${b.stok})</option>`).join('');
+      allBarangCache.map(b => `<option value="${b.id}">${escapeHtml(b.nama_barang)} (Stok Gudang: ${b.stok})</option>`).join('');
 
     renderDetailEditList();
   } else {
@@ -1023,12 +1139,12 @@ async function openDetailEvent(idEvent) {
       roContainer.innerHTML = details.map(d => `
         <div class="edit-item-row">
           <div>
-            <div style="font-size:14px; font-weight:700;">${d.barang ? d.barang.nama_barang : 'Barang'}</div>
+            <div style="font-size:14px; font-weight:700;">${escapeHtml(d.barang ? d.barang.nama_barang : 'Barang')}</div>
             <div style="font-size:12px; color:var(--text-muted);">
               Keluar: <b>${d.jumlah_pinjam}</b> • Baik: <b>${d.jumlah_kembali ?? '-'}</b> • Rusak: <b>${d.jumlah_rusak ?? 0}</b> • Hilang: <b>${d.jumlah_hilang ?? 0}</b>
             </div>
           </div>
-          <span class="pill pill-green">${d.status_kembali || 'Selesai'}</span>
+          <span class="pill pill-green">${escapeHtml(d.status_kembali || 'Selesai')}</span>
         </div>
       `).join('');
     }
@@ -1045,8 +1161,8 @@ function renderDetailEditList() {
   container.innerHTML = editedEventItems.map((item, i) => `
     <div class="edit-item-row">
       <div style="flex:1;">
-        <div style="font-size:14px; font-weight:700; color:var(--dark-bg);">${item.namaBarang}</div>
-        <div style="font-size:11px; color:var(--text-muted);">Awal: ${item.jumlahAwal} • Maks tersedia: ${item.maxStok} ${item.satuan || ''}</div>
+        <div style="font-size:14px; font-weight:700; color:var(--dark-bg);">${escapeHtml(item.namaBarang)}</div>
+        <div style="font-size:11px; color:var(--text-muted);">Awal: ${item.jumlahAwal} • Maks tersedia: ${item.maxStok} ${escapeHtml(item.satuan || '')}</div>
       </div>
       <div style="display:flex; align-items:center; gap:6px;">
         <input type="number" class="qty-input-small" min="1" max="${item.maxStok}" value="${item.jumlahBaru}" onchange="updateDetailItemQty(${i}, this.value)">
@@ -1123,26 +1239,23 @@ async function saveEditEventBarang() {
   btn.innerText = 'Menyimpan...';
 
   try {
-    // Kumpulkan semua barangId yang terlibat (baik dari list awal maupun list baru)
     const allIds = Array.from(new Set([
       ...originalEventItems.map(i => i.barangId),
       ...editedEventItems.map(i => i.barangId)
     ]));
 
-    // Ambil stok terbaru dari database agar akurat
     const { data: freshBarangs, error: errFetch } = await db.from('barang').select('id, nama_barang, stok').in('id', allIds);
     if (errFetch) throw errFetch;
 
     const freshMap = {};
     (freshBarangs || []).forEach(b => { freshMap[b.id] = b; });
 
-    // Validasi kecukupan stok sebelum melakukan perubahan
     for (const barangId of allIds) {
       const orig = originalEventItems.find(i => i.barangId === barangId);
       const edited = editedEventItems.find(i => i.barangId === barangId);
       const awal = orig ? orig.jumlahAwal : 0;
       const baru = edited ? edited.jumlahBaru : 0;
-      const diff = baru - awal; // positif = ambil tambahan dari gudang, negatif = kembalikan ke gudang
+      const diff = baru - awal;
 
       const dbItem = freshMap[barangId];
       if (diff > 0 && (!dbItem || Number(dbItem.stok) < diff)) {
@@ -1152,7 +1265,6 @@ async function saveEditEventBarang() {
       }
     }
 
-    // Eksekusi pembaruan ke event_detail, barang, dan transaksi
     for (const barangId of allIds) {
       const orig = originalEventItems.find(i => i.barangId === barangId);
       const edited = editedEventItems.find(i => i.barangId === barangId);
@@ -1163,7 +1275,6 @@ async function saveEditEventBarang() {
       const namaBarang = edited ? edited.namaBarang : (orig ? orig.namaBarang : dbItem?.nama_barang || 'Barang');
 
       if (awal === 0 && baru > 0) {
-        // Alat baru ditambahkan ke event
         await db.from('event_detail').insert([{
           event_id: currentDetailEventId,
           barang_id: barangId,
@@ -1183,7 +1294,6 @@ async function saveEditEventBarang() {
           keterangan: `Tambahan alat Event: ${currentDetailEventName}`
         }]);
       } else if (awal > 0 && baru === 0) {
-        // Alat dihapus dari event -> kembalikan stok ke gudang
         await db.from('event_detail').delete().eq('id', orig.idDetail);
 
         await db.from('barang').update({ stok: Number(dbItem.stok) + awal }).eq('id', barangId);
@@ -1198,7 +1308,6 @@ async function saveEditEventBarang() {
           keterangan: `Batal alat Event: ${currentDetailEventName}`
         }]);
       } else if (diff !== 0) {
-        // Jumlah alat berubah
         await db.from('event_detail').update({ jumlah_pinjam: baru }).eq('id', orig.idDetail);
 
         if (diff > 0) {
@@ -1240,7 +1349,6 @@ async function saveEditEventBarang() {
   }
 }
 
-/* --- SELESAI EVENT --- */
 async function openSelesaiEvent(idEvent) {
   currentSelesaiEvent = idEvent;
   openModal('selesaiEventModal');
@@ -1263,7 +1371,7 @@ async function openSelesaiEvent(idEvent) {
 
   document.getElementById('selesaiEventBarang').innerHTML = selesaiEventItems.map((item, i) => `
     <div style="border:1px solid var(--border); padding:12px; margin-bottom:10px; border-radius:14px; background:#FAF9F6;">
-      <div style="font-weight:700; margin-bottom:8px;">${item.namaBarang} <span class="pill pill-gold">Keluar: ${item.jumlahKeluar}</span></div>
+      <div style="font-weight:700; margin-bottom:8px;">${escapeHtml(item.namaBarang)} <span class="pill pill-gold">Keluar: ${item.jumlahKeluar}</span></div>
       <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
         <div><label>Baik</label><input type="number" id="kembali_${i}" value="${item.jumlahKeluar}" min="0" style="margin-bottom:0; background:white;"></div>
         <div><label>Rusak</label><input type="number" id="rusak_${i}" value="0" min="0" style="margin-bottom:0; background:white;"></div>
@@ -1335,11 +1443,11 @@ async function loadTransaksi() {
     return `
       <div class="list-card">
         <div>
-          <div class="item-title">${t.nama_barang || '-'}</div>
-          <div class="item-meta">${formatDate(t.tanggal)} • ${t.keterangan || '-'}</div>
+          <div class="item-title">${escapeHtml(t.nama_barang || '-')}</div>
+          <div class="item-meta">${formatDate(t.tanggal)} • ${escapeHtml(t.keterangan || '-')}</div>
         </div>
         <div style="text-align:right;">
-          <span class="pill ${isMasuk ? 'pill-green' : 'pill-red'}">${isMasuk ? '+' : '-'}${t.jumlah} ${t.jenis_transaksi}</span>
+          <span class="pill ${isMasuk ? 'pill-green' : 'pill-red'}">${isMasuk ? '+' : '-'}${t.jumlah} ${escapeHtml(t.jenis_transaksi)}</span>
         </div>
       </div>
     `;
@@ -1347,7 +1455,7 @@ async function loadTransaksi() {
 }
 
 function exportTransaksiCSV() {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getLocalISODate();
   const headers = ['Waktu', 'Nama Barang', 'Jenis Transaksi', 'Jumlah', 'User', 'Keterangan'];
   const rows = transaksiGudangData.map(t => [
     formatDate(t.tanggal), t.nama_barang || '-', t.jenis_transaksi, t.jumlah, t.user_input || '-', t.keterangan || '-'
@@ -1356,10 +1464,11 @@ function exportTransaksiCSV() {
 }
 
 /* =====================================================
-   6. KEUANGAN / PETTY CASH
+   6. KEUANGAN / PETTY CASH (FILTER BULANAN + EDIT/HAPUS)
 ===================================================== */
 let kasKategoriMaster = [];
 let kasTransaksiData = [];
+let selectedKasMonth = getLocalYearMonth();
 
 function getCategoryEmoji(kategori) {
   const k = (kategori || '').toLowerCase();
@@ -1370,18 +1479,61 @@ function getCategoryEmoji(kategori) {
   return '💸';
 }
 
+function changeKasMonth(delta) {
+  const [y, m] = selectedKasMonth.split('-').map(Number);
+  const d = new Date(y, m - 1 + delta, 1);
+  selectedKasMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  renderKeuangan();
+}
+
+function onKasMonthPickerChange(val) {
+  if (val && /^\d{4}-\d{2}$/.test(val)) {
+    selectedKasMonth = val;
+    renderKeuangan();
+  }
+}
+
+function jumpToCurrentMonth() {
+  selectedKasMonth = getLocalYearMonth();
+  renderKeuangan();
+}
+
 async function loadKeuangan() {
   const { data: katData } = await db.from('kas_kategori').select('*').order('nama_kategori');
   kasKategoriMaster = katData || [];
 
-  const { data: trxData, error } = await db.from('kas_transaksi').select('*').order('tanggal', { ascending: false }).order('created_at', { ascending: false });
+  const { data: trxData, error } = await db
+    .from('kas_transaksi')
+    .select('*')
+    .order('tanggal', { ascending: false })
+    .order('created_at', { ascending: false });
+
   if (error) return alert('Gagal memuat data kas: ' + error.message);
 
   kasTransaksiData = trxData || [];
+  renderKeuangan();
+}
+
+function renderKeuangan() {
+  const currentMonth = getLocalYearMonth();
+  const picker = document.getElementById('kasBulanPicker');
+  if (picker) picker.value = selectedKasMonth;
+
+  const jumpRow = document.getElementById('kasJumpRow');
+  if (jumpRow) {
+    jumpRow.style.display = selectedKasMonth !== currentMonth ? 'flex' : 'none';
+  }
+
+  const monthLabel = formatMonthLabel(selectedKasMonth);
+  document.getElementById('kasWalletTitle').innerText = `💼 Petty Cash • ${monthLabel}`;
+
+  // Filter strictly for selected month so every new month starts fresh at Rp 0
+  const filteredTrx = kasTransaksiData.filter(t => String(t.tanggal || '').slice(0, 7) === selectedKasMonth);
+
   let totalMasuk = 0;
   let totalKeluar = 0;
 
-  kasTransaksiData.forEach(t => {
+  filteredTrx.forEach(t => {
     const nom = Number(t.nominal || 0);
     if (t.tipe === 'PEMASUKAN') totalMasuk += nom;
     else totalKeluar += nom;
@@ -1392,35 +1544,41 @@ async function loadKeuangan() {
   document.getElementById('kasKeluar').innerText = formatRupiah(totalKeluar);
 
   const listContainer = document.getElementById('kasList');
-  if (kasTransaksiData.length === 0) {
-    listContainer.innerHTML = '<div class="list-card" style="justify-content:center; color:var(--text-muted);">Belum ada catatan transaksi kas.</div>';
+  if (filteredTrx.length === 0) {
+    listContainer.innerHTML = `<div class="list-card" style="justify-content:center; text-align:center; color:var(--text-muted);">Belum ada transaksi di <b>${escapeHtml(monthLabel)}</b> (saldo mulai dari Rp 0).</div>`;
     return;
   }
 
   const grouped = {};
-  kasTransaksiData.forEach(t => {
-    const tgl = t.tanggal || 'Tanpa Tanggal';
+  filteredTrx.forEach(t => {
+    const tgl = t.tanggal ? String(t.tanggal).slice(0, 10) : 'Tanpa Tanggal';
     if (!grouped[tgl]) grouped[tgl] = { items: [], net: 0 };
     grouped[tgl].items.push(t);
-    grouped[tgl].net += (t.tipe === 'PEMASUKAN' ? Number(t.nominal) : -Number(t.nominal));
+    grouped[tgl].net += (t.tipe === 'PEMASUKAN' ? Number(t.nominal || 0) : -Number(t.nominal || 0));
   });
 
-  listContainer.innerHTML = Object.keys(grouped).map(tgl => {
+  const sortedDates = Object.keys(grouped).sort((a, b) => b.localeCompare(a));
+
+  listContainer.innerHTML = sortedDates.map(tgl => {
     const group = grouped[tgl];
     const netSign = group.net >= 0 ? '+' : '';
     const rowsHtml = group.items.map(t => {
       const isIn = t.tipe === 'PEMASUKAN';
+      const safeId = escapeHtml(String(t.id));
       return `
-        <div class="ml-trx-row">
+        <div class="ml-trx-row" onclick="openEditKasModal('${safeId}')">
           <div class="ml-trx-left">
             <div class="ml-cat-icon">${getCategoryEmoji(t.kategori)}</div>
-            <div>
-              <div class="ml-cat-name">${t.kategori}</div>
-              <div class="ml-cat-note">${t.keterangan || 'Tidak ada catatan'}</div>
+            <div style="min-width:0;">
+              <div class="ml-cat-name">${escapeHtml(t.kategori)}</div>
+              <div class="ml-cat-note">${escapeHtml(t.keterangan || 'Tidak ada catatan')}</div>
             </div>
           </div>
-          <div class="${isIn ? 'ml-amount-in' : 'ml-amount-out'}">
-            ${isIn ? '+' : '-'}${formatRupiah(t.nominal)}
+          <div class="ml-trx-right">
+            <div class="${isIn ? 'ml-amount-in' : 'ml-amount-out'}">
+              ${isIn ? '+' : '-'}${formatRupiah(t.nominal)}
+            </div>
+            <div class="ml-edit-hint">✏️ Edit</div>
           </div>
         </div>
       `;
@@ -1438,16 +1596,26 @@ async function loadKeuangan() {
   }).join('');
 }
 
-function exportKasCSV() {
-  const today = new Date().toISOString().slice(0, 10);
+function exportKasCSV(exportAll) {
   const headers = ['Tanggal', 'Kategori', 'Keterangan', 'Tipe', 'Nominal (Rp)', 'Input Oleh'];
-  const rows = kasTransaksiData.map(t => [
-    t.tanggal, t.kategori, t.keterangan || '-', t.tipe, t.nominal, t.user_input || 'Admin'
+  const source = exportAll
+    ? kasTransaksiData
+    : kasTransaksiData.filter(t => String(t.tanggal || '').slice(0, 7) === selectedKasMonth);
+
+  const rows = source.map(t => [
+    t.tanggal ? String(t.tanggal).slice(0, 10) : '-',
+    t.kategori,
+    t.keterangan || '-',
+    t.tipe,
+    t.nominal,
+    t.user_input || 'Admin'
   ]);
-  downloadCSV(`Laporan_Petty_Cash_Bahasa_Global_${today}.csv`, headers, rows);
+
+  const suffix = exportAll ? `SEMUA_${getLocalISODate()}` : selectedKasMonth;
+  downloadCSV(`Laporan_Petty_Cash_Bahasa_Global_${suffix}.csv`, headers, rows);
 }
 
-function setKasTipe(tipe) {
+function setKasTipe(tipe, preferredKategori) {
   document.getElementById('kasTipe').value = tipe;
   const tabOut = document.getElementById('tabOut');
   const tabIn = document.getElementById('tabIn');
@@ -1458,39 +1626,76 @@ function setKasTipe(tipe) {
     tabIn.className = 'ml-type-btn active-in';
     tabOut.className = 'ml-type-btn';
   }
-  renderKasKategori();
+  renderKasKategori(preferredKategori);
 }
 
 function openKasModal() {
-  document.getElementById('kasTanggal').valueAsDate = new Date();
+  document.getElementById('kasEditId').value = '';
+  document.getElementById('kasModalTitle').innerText = '💰 Catat Transaksi Kas';
+  document.getElementById('btnSaveKas').innerText = 'Simpan';
+  document.getElementById('btnDeleteKas').style.display = 'none';
+  document.getElementById('kasTanggal').value = getLocalISODate();
   document.getElementById('kasNominal').value = '';
   document.getElementById('kasKeterangan').value = '';
   setKasTipe('PENGELUARAN');
   openModal('kasModal');
 }
 
-function renderKasKategori() {
+function openEditKasModal(id) {
+  const trx = kasTransaksiData.find(t => String(t.id) === String(id));
+  if (!trx) return alert('Data transaksi tidak ditemukan.');
+
+  document.getElementById('kasEditId').value = trx.id;
+  document.getElementById('kasModalTitle').innerText = '✏️ Edit Transaksi Kas';
+  document.getElementById('btnSaveKas').innerText = 'Simpan Perubahan';
+  document.getElementById('btnDeleteKas').style.display = 'inline-block';
+  document.getElementById('kasTanggal').value = trx.tanggal ? String(trx.tanggal).slice(0, 10) : getLocalISODate();
+  document.getElementById('kasNominal').value = trx.nominal ?? '';
+  document.getElementById('kasKeterangan').value = trx.keterangan || '';
+  setKasTipe(trx.tipe || 'PENGELUARAN', trx.kategori || '');
+  openModal('kasModal');
+}
+
+function renderKasKategori(preferredKategori) {
   const tipeSelected = document.getElementById('kasTipe').value;
   const selectKategori = document.getElementById('kasKategori');
   const filteredKat = kasKategoriMaster.filter(k => k.tipe === tipeSelected);
-  
+
+  let optionsHtml = '';
   if (filteredKat.length === 0) {
-    selectKategori.innerHTML = tipeSelected === 'PENGELUARAN'
+    optionsHtml = tipeSelected === 'PENGELUARAN'
       ? '<option value="Tol">Tol</option><option value="Parkir">Parkir</option>'
       : '<option value="Drop Dana">Drop Dana</option>';
   } else {
-    selectKategori.innerHTML = filteredKat.map(k => `<option value="${k.nama_kategori}">${k.nama_kategori}</option>`).join('');
+    optionsHtml = filteredKat.map(k => `<option value="${escapeHtml(k.nama_kategori)}">${escapeHtml(k.nama_kategori)}</option>`).join('');
+  }
+
+  // Pertahankan kategori lama jika transaksi sebelumnya memakai kategori yang sudah dihapus
+  if (preferredKategori) {
+    const exists = filteredKat.some(k => k.nama_kategori === preferredKategori) ||
+      (filteredKat.length === 0 && (
+        (tipeSelected === 'PENGELUARAN' && (preferredKategori === 'Tol' || preferredKategori === 'Parkir')) ||
+        (tipeSelected === 'PEMASUKAN' && preferredKategori === 'Drop Dana')
+      ));
+    if (!exists) {
+      optionsHtml += `<option value="${escapeHtml(preferredKategori)}">${escapeHtml(preferredKategori)}</option>`;
+    }
+  }
+
+  selectKategori.innerHTML = optionsHtml;
+  if (preferredKategori) {
+    selectKategori.value = preferredKategori;
   }
 }
 
 async function saveKas() {
+  const editId = document.getElementById('kasEditId').value;
   const payload = {
     tipe: document.getElementById('kasTipe').value,
     tanggal: document.getElementById('kasTanggal').value,
     kategori: document.getElementById('kasKategori').value,
     nominal: Number(document.getElementById('kasNominal').value),
-    keterangan: document.getElementById('kasKeterangan').value.trim(),
-    user_input: 'Admin'
+    keterangan: document.getElementById('kasKeterangan').value.trim()
   };
 
   if (!payload.tanggal) return alert('Pilih tanggal!');
@@ -1500,15 +1705,69 @@ async function saveKas() {
   btn.disabled = true;
   btn.innerText = 'Menyimpan...';
 
-  const { error } = await db.from('kas_transaksi').insert([payload]);
+  let errorMsg = '';
+  if (editId) {
+    const { data: updated, error } = await db
+      .from('kas_transaksi')
+      .update(payload)
+      .eq('id', editId)
+      .select();
+
+    if (error) {
+      errorMsg = error.message;
+    } else if (!updated || updated.length === 0) {
+      errorMsg = 'Data tidak berubah (cek izin UPDATE / RLS pada tabel kas_transaksi di Supabase).';
+    }
+  } else {
+    payload.user_input = 'Admin';
+    const { error } = await db.from('kas_transaksi').insert([payload]);
+    if (error) errorMsg = error.message;
+  }
 
   btn.disabled = false;
-  btn.innerText = 'Simpan';
+  btn.innerText = editId ? 'Simpan Perubahan' : 'Simpan';
 
-  if (error) return alert('Error: ' + error.message);
+  if (errorMsg) return alert('Error: ' + errorMsg);
+
+  const targetMonth = payload.tanggal.slice(0, 7);
+  const movedMonth = targetMonth !== selectedKasMonth;
+  if (movedMonth) {
+    selectedKasMonth = targetMonth;
+  }
 
   closeModal('kasModal');
-  loadKeuangan();
+  await loadKeuangan();
+
+  if (movedMonth) {
+    alert(`Transaksi tersimpan & tampil pada bulan ${formatMonthLabel(targetMonth)}.`);
+  }
+}
+
+async function deleteKas() {
+  const editId = document.getElementById('kasEditId').value;
+  if (!editId) return;
+  if (!confirm('Hapus transaksi kas ini secara permanen?')) return;
+
+  const btn = document.getElementById('btnDeleteKas');
+  btn.disabled = true;
+  btn.innerText = 'Menghapus...';
+
+  const { data: deleted, error } = await db
+    .from('kas_transaksi')
+    .delete()
+    .eq('id', editId)
+    .select();
+
+  btn.disabled = false;
+  btn.innerText = '🗑️ Hapus';
+
+  if (error) return alert('Gagal menghapus: ' + error.message);
+  if (!deleted || deleted.length === 0) {
+    return alert('Data gagal dihapus (cek izin DELETE / RLS pada tabel kas_transaksi di Supabase).');
+  }
+
+  closeModal('kasModal');
+  await loadKeuangan();
 }
 
 /* =====================================================
